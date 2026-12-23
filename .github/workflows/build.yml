@@ -1,0 +1,69 @@
+
+name: Smart Money POS Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create platform folders
+        run: flutter create --platforms=android,windows .
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build APK
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Money-POS-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create platform folders
+        run: flutter create --platforms=android,windows .
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build Windows
+        run: |
+          flutter build windows --release `
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} `
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+
+      - name: Package Windows EXE
+        run: |
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath SmartMoneyPOS-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Money-POS-Windows
+          path: SmartMoneyPOS-Windows.zip
