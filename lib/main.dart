@@ -105,7 +105,12 @@ class PosDb {
   }
   Future<void> voidTransaction(String id,String reason) async {
     if(reason.trim().length<3) throw Exception('Enter a reason (at least 3 characters).');
-    await db.update('transactions',{'voided':1,'description':reason},where:'id=? AND voided=0',[id]);
+    await db.update(
+  'transactions',
+  {'voided': 1, 'description': reason},
+  where: 'id=? AND voided=0',
+  whereArgs: [id],
+);
   }
 }
 
